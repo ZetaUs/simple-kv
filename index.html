@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CF-KV 管理面板</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui}
+body{max-width:960px;margin:30px auto;padding:0 20px}
+.box{border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin-bottom:20px}
+h2{margin-bottom:16px;color:#222}
+input,textarea{width:100%;padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px}
+textarea{min-height:120px}
+button{padding:9px 16px;background:#2563eb;color:#fff;border:0;border-radius:6px;cursor:pointer;margin:4px}
+.del{background:#dc2626}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid #eee;border-radius:6px;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="box">
+  <h2>新增 / 更新 KV</h2>
+  <input id="keyInput" placeholder="输入 Key">
+  <textarea id="valInput" placeholder="输入 Value"></textarea>
+  <button onclick="saveData()">保存</button>
+</div>
+
+<div class="box">
+  <h2>全部 Keys</h2>
+  <div id="keyList"></div>
+</div>
+
+<script>
+// ========= 修改这里为你的 Workers API地址 =========
+const API_BASE = "https://kv-api.xxx.workers.dev";
+
+// 加载所有key
+async function loadKeys(){
+  const res = await fetch(`${API_BASE}/list`);
+  const data = await res.json();
+  const container = document.getElementById("keyList");
+  container.innerHTML = "";
+  if(data.keys.length === 0){
+    container.innerHTML = "<p>暂无数据</p>";
+    return;
+  }
+  data.keys.forEach(k=>{
+    const div = document.createElement("div");
+    div.className = "item";
+    div.innerHTML = `
+      <span>${k}</span>
+      <div>
+        <button onclick="viewKey('${encodeURIComponent(k)}')">查看</button>
+        <button class="del" onclick="deleteKey('${encodeURIComponent(k)}')">删除</button>
+      </div>`;
+    container.appendChild(div);
+  })
+}
+
+// 保存键值
+async function saveData(){
+  const key = document.getElementById("keyInput").value.trim();
+  const val = document.getElementById("valInput").value;
+  if(!key) return alert("Key不能为空");
+  await fetch(`${API_BASE}/api/${encodeURIComponent(key)}`,{
+    method:"PUT",
+    body:val
+  })
+  alert("保存成功");
+  document.getElementById("keyInput").value = "";
+  document.getElementById("valInput").value = "";
+  loadKeys();
+}
+
+// 查看内容
+async function viewKey(key){
+  const res = await fetch(`${API_BASE}/api/${key}`);
+  const text = await res.text();
+  alert(`Key内容：\n${text}`);
+}
+
+// 删除key
+async function deleteKey(key){
+  if(!confirm("确定删除？")) return;
+  await fetch(`${API_BASE}/api/${key}`,{method:"DELETE"});
+  loadKeys();
+}
+
+// 页面载入自动刷新列表
+loadKeys();
+</script>
+</body>
+</html>
